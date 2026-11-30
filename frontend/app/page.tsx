@@ -1,11 +1,29 @@
-import { ApiStatus } from "@/components/ui/api-status";
+import { Footer } from "@/components/layout/footer";
+import { Header } from "@/components/layout/header";
+import { About } from "@/components/sections/about";
+import { Collections } from "@/components/sections/collections";
+import { Contact } from "@/components/sections/contact";
+import { Craftsmanship } from "@/components/sections/craftsmanship";
+import { Hero } from "@/components/sections/hero";
 
 export default function HomePage() {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-plum px-6 text-center text-ivory">
-      <h1 className="font-serif text-6xl tracking-[0.2em] text-champagne sm:text-8xl">AURELIA</h1>
-      <p className="font-serif text-2xl italic">Beauty, captured in form.</p>
-      <ApiStatus />
-    </main>
+    <>
+      <a
+        href="#main"
+        className="sr-only z-50 bg-ivory px-5 py-3 text-plum focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
+        Skip to content
+      </a>
+      <Header />
+      <main id="main" tabIndex={-1} className="outline-none">
+        <Hero />
+        <Collections />
+        <About />
+        <Craftsmanship />
+        <Contact />
+      </main>
+      <Footer />
+    </>
   );
 }

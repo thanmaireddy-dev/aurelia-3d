@@ -4,14 +4,14 @@
 
 A 3D-first showcase for a fictional contemporary jewellery house, built for the Olentra Software Engineer Intern assessment. The brand, products and story are fictional.
 
-**Status:** Phase 1 of 8 complete (foundation). The 3D showroom, catalogue and contact email are not implemented yet.
+**Status:** Phases 0 to 2 complete. The interactive 3D viewer, product pages and contact email are not implemented yet; the contact form is laid out but disabled.
 
 | Phase | Scope | State |
 | --- | --- | --- |
 | 0 | Reconnaissance and architecture | Done |
 | 1 | Next.js and Bun + Elysia foundation | Done |
-| 2 | Design system and page sections | Next |
-| 3 | 3D models and viewer | Pending |
+| 2 | Design system and page sections | Done |
+| 3 | 3D models and viewer | Next |
 | 4 | Catalogue and product pages | Pending |
 | 5 | Contact endpoint and SMTP email | Pending |
 | 6 | Integration and QA | Pending |
@@ -37,6 +37,8 @@ Browser ── HTTPS ──> Next.js frontend        (Vercel project 1, root: fr
 - **Two independent apps.** Each has its own dependencies, lockfile and deployment. SMTP credentials exist only in the backend.
 - **Why Vercel for the API.** Contact email must use real SMTP. Railway limits SMTP to its Pro plan and above, and Render's free web services block ports 25, 465 and 587. Vercel allows 465 and 587 and runs Elysia on the Bun runtime (currently in beta).
 - **App factory.** `create-app.ts` builds the app without opening a port. `index.ts` exports it for Vercel, `dev.ts` listens locally, and tests call it in memory.
+- **Drawings from real geometry.** Stones are generated as 57-facet brilliant cuts (`lib/geometry/brilliant.ts`), then projected, back-face culled and shaded into SVG on the server. They ship no JavaScript, and the same facets will build the 3D stones.
+- **Server components by default.** In Phase 2 the only client component is the mobile menu, built on the native `<dialog>` element.
 - **Strict CORS.** Origins are compared exactly (scheme, host and port). Invalid configuration stops startup.
 
 ## Folder structure
@@ -53,8 +55,15 @@ backend/
   tests/
 frontend/
   app/                  routes, layout, global styles
-  components/ui/        reusable interface components
+  components/
+    drawings/           original SVG jewellery illustrations
+    layout/             header, mobile menu, footer
+    products/           product card
+    sections/           page sections
+    ui/                 shared interface elements
+  data/                 product catalogue and site content
   lib/api.ts            typed API client
+  lib/geometry/         gemstone facet geometry
   types/
 package.json            root tooling: pins Bun, runs both apps
 ```
