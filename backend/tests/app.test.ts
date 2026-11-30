@@ -56,7 +56,7 @@ test("the Vercel entrypoint default-exports a working app", async () => {
 test("unknown routes return a safe 404", async () => {
   const res = await get("/nope");
   expect(res.status).toBe(404);
-  expect(await res.json()).toEqual({ error: "Not found" });
+  expect(await res.json()).toEqual({ error: "Not found", code: "not_found" });
 });
 
 describe("loadEnv", () => {
