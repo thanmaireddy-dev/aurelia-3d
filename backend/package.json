@@ -1,0 +1,20 @@
+{
+  "name": "aurelia-backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/dev.ts",
+    "start": "bun src/dev.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "check": "bun run typecheck && bun run test"
+  },
+  "dependencies": {
+    "@elysiajs/cors": "1.4.3",
+    "elysia": "1.4.32"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "typescript": "~5.9.3"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "aurelia",
+  "private": true,
+  "description": "Root tooling only: pins Bun and runs both apps. Each app stays independently runnable.",
+  "scripts": {
+    "setup": "cd backend && bun install && cd ../frontend && bun install",
+    "dev": "concurrently -k -n api,web -c yellow,magenta \"npm:dev:backend\" \"npm:dev:frontend\"",
+    "dev:backend": "cd backend && bun run dev",
+    "dev:frontend": "cd frontend && bun run dev",
+    "check": "cd backend && bun run check && cd ../frontend && bun run check"
+  },
+  "devDependencies": {
+    "bun": "1.4.5",
+    "concurrently": "^9.2.1"
+  }
+}

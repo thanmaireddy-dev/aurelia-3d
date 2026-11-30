@@ -1,0 +1,22 @@
+# Secrets: every env file is ignored; only placeholder templates are tracked
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Platforms, tools, OS
+.vercel/
+.claude/
+.turbo/
+coverage/
+*.log
+.DS_Store
+Thumbs.db
