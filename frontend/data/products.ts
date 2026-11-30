@@ -1,4 +1,4 @@
-import type { Category, Gemstone, Metal, Product } from "@/types/product";
+import type { Category, Gemstone, Metal, Product } from "../types/product";
 
 export const CATEGORIES: readonly Category[] = [
   { id: "rings", name: "Rings" },
@@ -30,6 +30,7 @@ export const PRODUCTS: readonly Product[] = [
     craftsmanship: "Four tapered claws rise from a single rounded band and hold the stone by its girdle alone.",
     metals: ["yellow-gold", "rose-gold", "white-gold"],
     gemstones: ["emerald", "ruby", "sapphire"],
+    model: { src: "/models/solitaire.glb", cameraDirection: [0.55, 0.62, 1] },
   },
   {
     id: "nocturne-pendant",

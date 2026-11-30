@@ -20,3 +20,6 @@ coverage/
 *.log
 .DS_Store
 Thumbs.db
+
+# Original third-party model downloads; only optimised builds are committed
+asset-sources/

@@ -1,30 +1,42 @@
-import type { HealthResponse } from "@/types/api";
+import type { ApiErrorBody, ContactRequest, FieldErrors } from "@/types/api";
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
+
+/** Longer than the backend's SMTP timeouts, so the visitor hears the real outcome. */
+const TIMEOUT_MS = 40_000;
 
 export class ApiError extends Error {
   constructor(
     message: string,
     /** HTTP status, or 0 when no response was received. */
     readonly status: number,
+    readonly fields: FieldErrors = {},
   ) {
     super(message);
     this.name = "ApiError";
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  if (!API_URL) throw new ApiError("NEXT_PUBLIC_API_URL is not configured", 0);
+export async function sendEnquiry(body: ContactRequest): Promise<void> {
+  if (!API_URL) throw new ApiError("Enquiries are not available right now.", 0);
 
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, { signal: AbortSignal.timeout(15_000), ...init });
+    response = await fetch(`${API_URL}/api/contact`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
   } catch {
-    throw new ApiError("The service could not be reached", 0);
+    throw new ApiError("We could not reach the atelier. Please check your connection and try again.", 0);
   }
+  if (response.ok) return;
 
-  if (!response.ok) throw new ApiError(`Request failed (${response.status})`, response.status);
-  return (await response.json()) as T;
+  const problem = (await response.json().catch(() => ({}))) as ApiErrorBody;
+  throw new ApiError(
+    problem.error ?? "Your enquiry could not be delivered. Please try again.",
+    response.status,
+    problem.fields,
+  );
 }
-
-export const getHealth = () => request<HealthResponse>("/health");

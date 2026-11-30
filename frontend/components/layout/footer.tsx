@@ -44,7 +44,12 @@ export function Footer() {
         </div>
       </div>
       <div className="shell border-t border-ivory/15 py-6 text-sm">
-        <p>© {new Date().getFullYear()} AURELIA. A fictional jewellery house created as a design and engineering project.</p>
+        <p>
+          © {new Date().getFullYear()} AURELIA. A fictional jewellery house created as a design and engineering project.{" "}
+          <Link href="/credits" className="underline underline-offset-4">
+            Model credits
+          </Link>
+        </p>
       </div>
     </footer>
   );
