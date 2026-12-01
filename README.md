@@ -6,13 +6,17 @@ A 3D-first showcase for a fictional contemporary jewellery house, built for the 
 
 **Live site:** https://aurelia-3d-wf94.vercel.app
 
+**Email delivery:** confirmed from the deployed contact form on 1 December 2026.
+
 **Live API:** https://aurelia-api-seven.vercel.app/health
 
-| Reverie Ring | Nocturne Pendant | Celeste Ring | Seraphine Earrings |
-| --- | --- | --- | --- |
-| ![Reverie Ring](frontend/public/renders/reverie-ring.webp) | ![Nocturne Pendant](frontend/public/renders/nocturne-pendant.webp) | ![Celeste Ring](frontend/public/renders/celeste-ring.webp) | ![Seraphine Earrings](frontend/public/renders/seraphine-earrings.webp) |
+![Home page with the live 3D Reverie Ring](docs/screenshots/home.jpg)
 
-Every image is rendered from the same models and shaders visitors turn in the browser.
+| Collection | 3D product page |
+| --- | --- |
+| ![Collection with category filters](docs/screenshots/collection.jpg) | ![Nocturne Pendant in the 3D viewer](docs/screenshots/product.jpg) |
+
+Every jewellery image is rendered from the same models and shaders visitors turn in the browser.
 
 ## Main features
 
