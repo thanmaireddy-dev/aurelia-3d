@@ -2,7 +2,7 @@
 
 > Beauty, captured in form.
 
-A 3D-first showcase for a fictional contemporary jewellery house, built for the Olentra Software Engineer Intern assessment. The brand, products and story are fictional.
+A 3D-first showcase for a fictional contemporary jewellery house, built for the Olentra Software Engineer Intern assignment. The brand, products and story are fictional.
 
 **Live site:** https://aurelia-3d-wf94.vercel.app
 
