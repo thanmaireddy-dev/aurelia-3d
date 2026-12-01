@@ -4,19 +4,22 @@
 
 A 3D-first showcase for a fictional contemporary jewellery house, built for the Olentra Software Engineer Intern assessment. The brand, products and story are fictional.
 
-**Status:** Phases 0 to 2 and 5 complete, Phase 3 in progress. The signature ring has a working 3D viewer at `/collections/aurelia-solitaire`, and the contact form sends email through Elysia over SMTP. Delivery through Gmail, the other pieces, category browsing and deployment are still to be completed and verified.
+**Status:** complete locally, with real email delivery confirmed. Deployment is in progress.
 
-| Phase | Scope | State |
-| --- | --- | --- |
-| 0 | Reconnaissance and architecture | Done |
-| 1 | Next.js and Bun + Elysia foundation | Done |
-| 2 | Design system and page sections | Done |
-| 3 | 3D models and viewer | In progress: ring complete |
-| 4 | Catalogue and product pages | Pending |
-| 5 | Contact endpoint and SMTP email | Built; Gmail delivery to be verified |
-| 6 | Integration and QA | Pending |
-| 7 | Deployment | Pending |
-| 8 | Final documentation and submission | Pending |
+| Reverie Ring | Nocturne Pendant | Celeste Ring | Seraphine Earrings |
+| --- | --- | --- | --- |
+| ![Reverie Ring](frontend/public/renders/reverie-ring.webp) | ![Nocturne Pendant](frontend/public/renders/nocturne-pendant.webp) | ![Celeste Ring](frontend/public/renders/celeste-ring.webp) | ![Seraphine Earrings](frontend/public/renders/seraphine-earrings.webp) |
+
+Every image is rendered from the same models and shaders visitors turn in the browser.
+
+## Main features
+
+- Seven pieces in four categories, each with its own distinct 3D model
+- Interactive viewer: rotate, zoom towards the stone, reset, auto-rotate, fullscreen, touch and keyboard control
+- Real customisation: three golds, and up to four gemstones where a piece has a main stone
+- Live 3D hero, category filters with shareable addresses, and images that stand in when 3D is unavailable
+- Contact form that sends real email through Bun, Elysia and authenticated SMTP
+- Responsive, keyboard accessible, and respectful of reduced-motion settings
 
 ## Technology
 
@@ -39,10 +42,12 @@ Browser ── HTTPS ──> Next.js frontend        (Vercel project 1, root: fr
 - **Why Vercel for the API.** Contact email must use real SMTP. Railway limits SMTP to its Pro plan and above, and Render's free web services block ports 25, 465 and 587. Vercel allows 465 and 587 and runs Elysia on the Bun runtime (currently in beta).
 - **App factory.** `create-app.ts` builds the app without opening a port. `index.ts` exports it for Vercel, `dev.ts` listens locally, and tests call it in memory.
 - **Professional models, licensed for reuse.** Pieces are adapted from CC BY 4.0 models. [ASSETS.md](ASSETS.md) records creators, licences and changes, and `/credits` shows attribution.
-- **Model pipeline.** `bun run models` rebuilds the web models. CAD meshes are welded, simplified and given back their original normals so polished metal stays smooth. Stones are never simplified. The ring went from 13.6 MB to 747 KB.
-- **Ray traced stones.** A cut gem is convex, so the shader traces rays against its facet planes directly, with Fresnel reflection, Beer-Lambert absorption and dispersion. No ray tracing library is needed.
+- **Model pipeline.** `bun run models` sorts every triangle into metal, main stone, small stone or pearl by material, shell and texture colour. Metal is simplified and given back its original normals, so polish stays smooth. The seven models went from 66.6 MB to 5.5 MB.
+- **Ray traced stones.** A cut gem is convex, so the shader traces rays against its facet planes directly, with Fresnel reflection, Beer-Lambert absorption and dispersion. No ray tracing library is needed. Colours share one path inside the stone and separate only as they leave, which avoids tracing every ray three times.
+- **Cheap sparkle.** Small stones use a lighter shader that invents facets instead of tracing them.
 - **Generated studio light.** The environment map is a jeweller's light tent painted in code, so no HDRI is downloaded.
-- **Loaded on demand.** Three.js is only fetched on pages with a viewer. Rendering stops when nothing moves.
+- **A photo studio in development.** `/studio` renders every catalogue image from the live models. Its `.dev.tsx` files are excluded from production builds.
+- **3D never blocks the page.** Images show first, Three.js loads afterwards, only the open piece's model is downloaded, and rendering pauses off screen.
 - **Strict CORS.** Origins are compared exactly (scheme, host and port). Invalid configuration stops startup.
 
 ## Folder structure
@@ -64,17 +69,17 @@ frontend/
   app/                  routes, layout, global styles
   components/
     contact/            contact form
-    drawings/           original SVG jewellery illustrations
     layout/             header, mobile menu, footer
-    products/           product card
+    products/           cards, grid, category filter, piece navigation
     sections/           page sections
     ui/                 shared interface elements
-    viewer/             3D viewer, materials, studio light
-  data/                 product catalogue and site content
+    viewer/             3D viewer, shaders, studio light, photo studio
+  data/                 products, credits, shot list, site content
+  hooks/                device capabilities and preferences
   lib/api.ts            typed API client
   lib/geometry/         gemstone facet geometry
-  public/models/        optimised models
-  scripts/              model optimisation
+  public/               optimised models and renders
+  scripts/              model pipeline and recipes
   tests/
   types/
 package.json            root tooling: pins Bun, runs both apps
@@ -168,4 +173,32 @@ App passwords are unavailable on some work, school and Advanced Protection accou
 
 `npm run check` runs the automated tests, including real SMTP conversations with a local server (wrong password, rejected recipient, timeout, untrusted certificate). To test real delivery, run both apps, submit the form at http://localhost:3100/#contact and check the receiving inbox. If it fails, the backend logs a code: `EAUTH` means the login was refused, `ETIMEDOUT` or `ECONNECTION` means the server could not be reached.
 
-Deployment steps, screenshots and the live URL will be added in their phases.
+## Adding a piece
+
+1. Put the GLB in `asset-sources/` (git-ignored) after checking its licence allows adaptation and redistribution.
+2. Add a recipe to `frontend/scripts/model-recipes.mjs`, then run `bun run models <name>` in `frontend/`.
+3. Add the product to `frontend/data/products.ts`, its credit to `frontend/data/credits.ts` and a row to `ASSETS.md`.
+4. Run the site, open http://localhost:3100/studio?only=<product-id> to render its image.
+5. Run `npm run check`. Tests fail if the model, image or credit is missing, if the file is too heavy, or if a gemstone choice would have nothing to change.
+
+## Deployment
+
+Two Vercel projects from this one repository.
+
+**Backend first**
+
+1. Import the repository and set **Root Directory** to `backend`. The Bun runtime is set in `backend/vercel.json`.
+2. Add `FRONTEND_URL` (temporarily `http://localhost:3100`), `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `CONTACT_RECEIVER`. Vercel manages `PORT`.
+3. Deploy, then open `/health`. It should report `"runtime":"bun"`.
+
+**Frontend second**
+
+4. Import the same repository again and set **Root Directory** to `frontend`.
+5. Add `NEXT_PUBLIC_API_URL` with the backend address, without a trailing slash. Deploy.
+
+**Connect them**
+
+6. In the backend project, change `FRONTEND_URL` to the frontend's production address and redeploy. Environment changes only apply to new deployments.
+7. Send an enquiry on the live site and check the inbox.
+
+Preview deployments have different addresses, so the API rejects them by design.

@@ -15,6 +15,8 @@ export interface ModelConfig {
   rotation?: Vector3Tuple;
   /** Direction from the piece to the default camera. */
   cameraDirection: Vector3Tuple;
+  /** False for pieces that hang: they cast no shadow on a surface. */
+  grounded?: boolean;
 }
 
 export interface Product {
@@ -26,8 +28,9 @@ export interface Product {
   description: string;
   craftsmanship: string;
   metals: readonly [Metal, ...Metal[]];
-  /** Empty for pieces without stones. */
+  /** Choices for the main stone. Empty when the stones are fixed or there are none. */
   gemstones: readonly Gemstone[];
-  /** Absent while no interactive model exists for the piece. */
-  model?: ModelConfig;
+  /** One line naming the stones and setting. */
+  details: string;
+  model: ModelConfig;
 }

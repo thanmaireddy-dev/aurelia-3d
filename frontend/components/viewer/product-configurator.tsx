@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { GEMSTONE_NAMES, METAL_NAMES } from "@/data/products";
-import type { Gemstone, Metal, ModelConfig, Product } from "@/types/product";
+import { CATEGORIES, GEMSTONE_NAMES, METAL_NAMES, renderOf } from "@/data/products";
+import type { Gemstone, Metal, Product } from "@/types/product";
 import { ProductViewer } from "./product-viewer";
 
 interface OptionsProps<T extends string> {
@@ -41,17 +41,28 @@ function Options<T extends string>({ legend, name, options, labels, value, onCha
 }
 
 /** The viewer plus the choices that change the materials it renders. */
-export function ProductConfigurator({ product, model }: { product: Product; model: ModelConfig }) {
+export function ProductConfigurator({ product }: { product: Product }) {
   const [metal, setMetal] = useState<Metal>(product.metals[0]);
   const [gemstone, setGemstone] = useState<Gemstone | undefined>(product.gemstones[0]);
 
+  const category = CATEGORIES.find(({ id }) => id === product.category);
+
   return (
     <div className="grid lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-[1.65fr_1fr]">
-      <div className="h-[70svh] min-h-104 lg:h-auto">
-        <ProductViewer name={product.name} model={model} metal={metal} gemstone={gemstone} />
+      <div className="h-[70svh] min-h-104 lg:sticky lg:top-18 lg:h-[calc(100svh-4.5rem)] lg:self-start">
+        <ProductViewer name={product.name} poster={renderOf(product)} model={product.model} metal={metal} gemstone={gemstone} />
       </div>
       <div className="flex flex-col justify-center gap-8 px-6 py-12 lg:px-14">
         <div>
+          <p className="mb-4 text-sm">
+            <Link href="/#collections" className="underline underline-offset-4">
+              Collections
+            </Link>
+            <span aria-hidden="true"> / </span>
+            <Link href={`/?category=${product.category}#collections`} className="underline underline-offset-4">
+              {category?.name}
+            </Link>
+          </p>
           <h1 className="text-5xl lg:text-6xl">{product.name}</h1>
           <p className="mt-5 text-lg">{product.description}</p>
         </div>
@@ -66,7 +77,22 @@ export function ProductConfigurator({ product, model }: { product: Product; mode
             onChange={setGemstone}
           />
         )}
-        <p>{product.craftsmanship}</p>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-t border-ink/20 pt-6 text-[0.95rem]">
+          <dt className="font-semibold">Design</dt>
+          <dd>{product.details}</dd>
+          <dt className="font-semibold">Metal</dt>
+          <dd>{METAL_NAMES[metal]}</dd>
+          {gemstone && (
+            <>
+              <dt className="font-semibold">Main stone</dt>
+              <dd>{GEMSTONE_NAMES[gemstone]}</dd>
+            </>
+          )}
+          <dt className="font-semibold">Craft</dt>
+          <dd>{product.craftsmanship}</dd>
+          <dt className="font-semibold">Reference</dt>
+          <dd>{product.reference}</dd>
+        </dl>
         <Link
           href={`/?piece=${product.id}#contact`}
           className="inline-flex min-h-13 items-center justify-center self-start bg-wine px-10 font-semibold text-ivory transition-colors hover:bg-burgundy"

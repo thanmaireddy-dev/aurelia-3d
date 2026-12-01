@@ -20,7 +20,8 @@ const vertexShader = /* glsl */ `
  * Each ray refracts in at the surface, then bounces between facet planes. At every facet Fresnel
  * decides how much light escapes to the studio and how much reflects back inside. The colour comes
  * from Beer-Lambert absorption over the distance travelled, so long paths look deeper than short ones.
- * Red, green and blue refract by slightly different amounts, which produces the spectral fire.
+ * Red, green and blue leave each facet at slightly different angles, which produces the spectral
+ * fire. They share one path inside the stone: tracing three would triple the cost for little gain.
  */
 const fragmentShader = /* glsl */ `
   in vec3 vPosition;
@@ -53,6 +54,18 @@ const fragmentShader = /* glsl */ `
     return r0 + (1.0 - r0) * pow(1.0 - clamp(cosine, 0.0, 1.0), 5.0);
   }
 
+  /** The light arriving along one exit ray, split by colour. */
+  vec3 escapingLight(vec3 direction, vec3 facet, vec3 escaped, float index) {
+    vec3 result = light(escaped);
+    #ifdef DISPERSION
+      vec3 red = refract(direction, -facet, index - dispersion);
+      vec3 blue = refract(direction, -facet, index + dispersion);
+      if (dot(red, red) > 0.0) result.r = light(red).r;
+      if (dot(blue, blue) > 0.0) result.b = light(blue).b;
+    #endif
+    return result;
+  }
+
   vec3 trace(vec3 origin, vec3 incoming, float index) {
     vec3 direction = refract(incoming, vNormal, 1.0 / index);
     vec3 result = vec3(0.0);
@@ -80,9 +93,9 @@ const fragmentShader = /* glsl */ `
       vec3 transmitted = exp(-absorption * travelled / size);
       if (dot(escaped, escaped) > 0.0) {
         float reflected = fresnel(dot(escaped, facet), index);
-        result += energy * (1.0 - reflected) * transmitted * light(escaped);
+        result += energy * (1.0 - reflected) * transmitted * escapingLight(direction, facet, escaped, index);
         energy *= reflected;
-        if (energy < 0.02) return result;
+        if (energy < 0.04) return result;
       }
       direction = reflect(direction, facet);
     }
@@ -92,12 +105,7 @@ const fragmentShader = /* glsl */ `
 
   void main() {
     vec3 incoming = normalize(vPosition - vCamera);
-    vec3 green = trace(vPosition, incoming, ior);
-    vec3 color = green;
-    #ifdef DISPERSION
-      color.r = trace(vPosition, incoming, ior - dispersion).r;
-      color.b = trace(vPosition, incoming, ior + dispersion).b;
-    #endif
+    vec3 color = trace(vPosition, incoming, ior);
 
     // A lower index for the outer surface keeps softbox glare from veiling the colour inside.
     float surface = fresnel(-dot(incoming, vNormal), min(ior, 1.75));
@@ -127,7 +135,7 @@ export function createGemMaterial({ finish, planes, studio, size, lite }: GemMat
     glslVersion: GLSL3,
     vertexShader,
     fragmentShader,
-    defines: { PLANES: planes.length, BOUNCES: lite ? 5 : 8, ...(lite ? {} : { DISPERSION: "" }) },
+    defines: { PLANES: planes.length, BOUNCES: lite ? 5 : 7, ...(lite ? {} : { DISPERSION: "" }) },
     uniforms: {
       studio: { value: studio },
       planes: { value: planes },

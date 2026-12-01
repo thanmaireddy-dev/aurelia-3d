@@ -2,11 +2,27 @@
 
 import { useEffect, useMemo } from "react";
 import { ContactShadows, useGLTF } from "@react-three/drei";
-import { Box3, BufferAttribute, type BufferGeometry, Euler, Matrix4, Mesh, type Object3D, Sphere, type Texture, Vector3 } from "three";
-import type { Gemstone, Metal, ModelConfig } from "@/types/product";
+import {
+  Box3,
+  BufferAttribute,
+  type BufferGeometry,
+  EdgesGeometry,
+  Euler,
+  Matrix4,
+  Mesh,
+  type Object3D,
+  Sphere,
+  type Texture,
+  Vector3,
+} from "three";
 import { facetPlanes } from "@/lib/geometry/facet-planes";
+import type { Gemstone, Metal, ModelConfig } from "@/types/product";
 import { GEM_FINISHES, METAL_FINISHES } from "./finishes";
 import { createGemMaterial } from "./gem-material";
+import { createSmallStoneMaterial } from "./small-stone-material";
+
+/** Stages of making, used by the craftsmanship images. The showroom always shows "finished". */
+export type ModelStage = "lines" | "clay" | "metal" | "finished";
 
 /** Expands quantised attributes to floats so transforms and ray tracing work in model units. */
 function toFloat(geometry: BufferGeometry): BufferGeometry {
@@ -40,6 +56,7 @@ interface Prepared {
 
 /** Scaled so the default camera distance and the gem shader's ray offsets suit every piece. */
 const RADIUS = 10;
+const STONES = new Set(["gem", "pave", "accent"]);
 
 function prepare(scene: Object3D, rotation: ModelConfig["rotation"]): Prepared {
   scene.updateMatrixWorld(true);
@@ -51,8 +68,8 @@ function prepare(scene: Object3D, rotation: ModelConfig["rotation"]): Prepared {
     if (!(object instanceof Mesh)) return;
     const role = Array.isArray(object.material) ? "" : object.material.name;
     let geometry = toFloat(object.geometry).applyMatrix4(object.matrixWorld).applyMatrix4(orient);
-    if (role === "gem") {
-      // Flat facets: shared normals would round the stone off like a pebble.
+    if (STONES.has(role)) {
+      // Flat facets: shared normals would round a stone off like a pebble.
       if (geometry.index) geometry = geometry.toNonIndexed();
       geometry.computeVertexNormals();
     }
@@ -65,6 +82,7 @@ function prepare(scene: Object3D, rotation: ModelConfig["rotation"]): Prepared {
   const center = bounds.getCenter(new Vector3());
   const scale = RADIUS / sphere.radius;
   for (const { geometry } of parts) geometry.translate(-center.x, -center.y, -center.z).scale(scale, scale, scale);
+
   const focus = new Vector3();
   let largest = 0;
   for (const { role, geometry } of parts) {
@@ -82,34 +100,42 @@ function prepare(scene: Object3D, rotation: ModelConfig["rotation"]): Prepared {
 /** Upper bound on facets per stone, kept low enough for the uniform limits of mobile GPUs. */
 const MAX_PLANES = 96;
 
-interface GemProps {
+interface StoneProps {
   geometry: BufferGeometry;
   gemstone: Gemstone;
   studio: Texture;
   lite: boolean;
+  /** Main stones are ray traced, small ones use the cheaper shader. */
+  main: boolean;
 }
 
-function Gem({ geometry, gemstone, studio, lite }: GemProps) {
-  const planes = useMemo(() => facetPlanes(geometry, MAX_PLANES), [geometry]);
+function Stone({ geometry, gemstone, studio, lite, main }: StoneProps) {
   const finish = GEM_FINISHES[gemstone];
+  const planes = useMemo(() => (main ? facetPlanes(geometry, MAX_PLANES) : null), [geometry, main]);
   const material = useMemo(
     () =>
-      planes &&
-      createGemMaterial({ finish, planes, studio, lite, size: geometry.boundingSphere?.radius ?? 1 }),
+      planes
+        ? createGemMaterial({ finish, planes, studio, lite, size: geometry.boundingSphere?.radius ?? 1 })
+        : createSmallStoneMaterial(finish, studio),
     [finish, planes, studio, lite, geometry],
   );
-  useEffect(() => () => material?.dispose(), [material]);
-
+  useEffect(() => () => material.dispose(), [material]);
   useEffect(() => {
-    if (!planes && process.env.NODE_ENV === "development") console.warn("Gem is not convex: using the glass fallback");
-  }, [planes]);
+    if (main && !planes && process.env.NODE_ENV === "development") {
+      console.warn("Main stone is not convex: using the small stone material");
+    }
+  }, [main, planes]);
 
-  if (material) return <mesh geometry={geometry} material={material} />;
-  // Stones that cannot be traced still render as tinted, reflective glass.
+  return <mesh geometry={geometry} material={material} />;
+}
+
+function Lines({ geometry }: { geometry: BufferGeometry }) {
+  const edges = useMemo(() => new EdgesGeometry(geometry, 14), [geometry]);
+  useEffect(() => () => edges.dispose(), [edges]);
   return (
-    <mesh geometry={geometry}>
-      <meshPhysicalMaterial color={finish.color} roughness={0} ior={finish.ior} transmission={0.6} thickness={1} />
-    </mesh>
+    <lineSegments geometry={edges}>
+      <lineBasicMaterial color="#d9bd8c" transparent opacity={0.5} />
+    </lineSegments>
   );
 }
 
@@ -119,37 +145,71 @@ interface JewelleryModelProps {
   gemstone?: Gemstone;
   studio: Texture;
   lite: boolean;
-  onFocus: (focus: Vector3) => void;
+  stage?: ModelStage;
+  onFocus?: (focus: Vector3) => void;
 }
 
-export function JewelleryModel({ model, metal, gemstone = "diamond", studio, lite, onFocus }: JewelleryModelProps) {
+export function JewelleryModel({
+  model,
+  metal,
+  gemstone = "diamond",
+  studio,
+  lite,
+  stage = "finished",
+  onFocus,
+}: JewelleryModelProps) {
   const { scene } = useGLTF(model.src, false, true);
   const { parts, floor, focus } = useMemo(() => prepare(scene, model.rotation), [scene, model.rotation]);
   useEffect(() => () => parts.forEach((part) => part.geometry.dispose()), [parts]);
-  useEffect(() => onFocus(focus), [focus, onFocus]);
-  const metalFinish = METAL_FINISHES[metal];
+  useEffect(() => onFocus?.(focus), [focus, onFocus]);
+  const finish = METAL_FINISHES[metal];
 
   return (
     <>
-      {parts.map(({ key, role, geometry }) =>
-        role === "gem" ? (
-          <Gem key={key} geometry={geometry} gemstone={gemstone} studio={studio} lite={lite} />
-        ) : (
+      {parts.map(({ key, role, geometry }) => {
+        if (stage === "lines") return <Lines key={key} geometry={geometry} />;
+        if (stage === "clay") {
+          return (
+            <mesh key={key} geometry={geometry}>
+              <meshStandardMaterial color="#c9b7a2" roughness={0.85} />
+            </mesh>
+          );
+        }
+        if (STONES.has(role)) {
+          if (stage === "metal") return null;
+          const stone = role === "pave" ? "diamond" : gemstone;
+          return <Stone key={key} geometry={geometry} gemstone={stone} studio={studio} lite={lite} main={role === "gem"} />;
+        }
+        return (
           <mesh key={key} geometry={geometry}>
-            <meshStandardMaterial metalness={1} color={metalFinish.color} roughness={metalFinish.roughness} />
+            {role === "pearl" ? (
+              <meshPhysicalMaterial
+                color="#f6ebe2"
+                roughness={0.24}
+                clearcoat={1}
+                clearcoatRoughness={0.08}
+                iridescence={0.45}
+                iridescenceIOR={1.5}
+                envMapIntensity={0.72}
+              />
+            ) : (
+              <meshStandardMaterial metalness={1} color={finish.color} roughness={finish.roughness} />
+            )}
           </mesh>
-        ),
+        );
+      })}
+      {model.grounded !== false && stage !== "lines" && (
+        <ContactShadows
+          position={[0, floor - 0.05, 0]}
+          scale={40}
+          far={20}
+          blur={1.8}
+          opacity={0.75}
+          resolution={lite ? 256 : 512}
+          frames={1}
+          color="#16040f"
+        />
       )}
-      <ContactShadows
-        position={[0, floor - 0.05, 0]}
-        scale={40}
-        far={20}
-        blur={1.8}
-        opacity={0.75}
-        resolution={lite ? 256 : 512}
-        frames={1}
-        color="#16040f"
-      />
     </>
   );
 }

@@ -23,7 +23,7 @@ export default function CreditsPage() {
         <ul className="mt-12 space-y-10">
           {MODEL_CREDITS.map((credit) => (
             <li key={credit.sourceUrl}>
-              <h2 className="text-3xl">{credit.usedFor}</h2>
+              <h2 className="text-3xl">{credit.label}</h2>
               <p className="mt-3">
                 Based on{" "}
                 <a className={linkStyle} href={credit.sourceUrl}>
@@ -33,6 +33,15 @@ export default function CreditsPage() {
                 <a className={linkStyle} href={credit.creatorUrl}>
                   {credit.creator}
                 </a>
+                {credit.basedOn && (
+                  <>
+                    , itself adapted from{" "}
+                    <a className={linkStyle} href={credit.basedOn.url}>
+                      {credit.basedOn.title}
+                    </a>{" "}
+                    by {credit.basedOn.creator}
+                  </>
+                )}
                 . {credit.changes}
               </p>
             </li>

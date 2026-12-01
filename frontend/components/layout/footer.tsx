@@ -30,7 +30,7 @@ export function Footer() {
           <ul className="mt-3">
             {CATEGORIES.map((category) => (
               <li key={category.id}>
-                <Link href={`/#${category.id}`} className={linkStyle}>
+                <Link href={`/?category=${category.id}#collections`} className={linkStyle}>
                   {category.name}
                 </Link>
               </li>

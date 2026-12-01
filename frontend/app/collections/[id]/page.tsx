@@ -2,16 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
+import { PieceNavigation } from "@/components/products/piece-navigation";
 import { ProductConfigurator } from "@/components/viewer/product-configurator";
-import { PRODUCTS } from "@/data/products";
+import { findProduct, PRODUCTS } from "@/data/products";
 
 export const dynamicParams = false;
 
-const findProduct = (id: string) => PRODUCTS.find((product) => product.id === id);
-
-/** Only pieces with a working interactive model get a page. */
-export const generateStaticParams = () =>
-  PRODUCTS.filter((product) => product.model).map((product) => ({ id: product.id }));
+export const generateStaticParams = () => PRODUCTS.map(({ id }) => ({ id }));
 
 export async function generateMetadata({ params }: PageProps<"/collections/[id]">): Promise<Metadata> {
   const product = findProduct((await params).id);
@@ -20,13 +17,15 @@ export async function generateMetadata({ params }: PageProps<"/collections/[id]"
 
 export default async function ProductPage({ params }: PageProps<"/collections/[id]">) {
   const product = findProduct((await params).id);
-  if (!product?.model) notFound();
+  if (!product) notFound();
 
   return (
     <>
       <Header />
       <main id="main">
-        <ProductConfigurator product={product} model={product.model} />
+        {/* The key resets the chosen finish when moving between pieces. */}
+        <ProductConfigurator key={product.id} product={product} />
+        <PieceNavigation product={product} />
       </main>
       <Footer />
     </>

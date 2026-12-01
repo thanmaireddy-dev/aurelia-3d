@@ -35,7 +35,7 @@ export function facetPlanes(geometry: BufferGeometry, maxPlanes: number): Vector
     else planes.push({ normal: normal.clone(), offset, area });
   }
 
-  const tolerance = radius * 0.03;
+  const tolerance = radius * 0.06; // allows for softly rounded facet edges
   const isOuter = (plane: (typeof planes)[number]) => {
     for (let i = 0; i < position.count; i++) {
       if (plane.normal.dot(a.fromBufferAttribute(position, i)) > plane.offset + tolerance) return false;

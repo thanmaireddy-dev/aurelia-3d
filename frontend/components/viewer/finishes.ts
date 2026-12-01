@@ -24,8 +24,8 @@ export interface GemFinish {
 
 /** Refractive indices are raised above the real minerals so small stones stay lively on screen. */
 export const GEM_FINISHES: Record<Gemstone, GemFinish> = {
-  emerald: { color: "#0b9a5c", depth: 0.27, ior: 2.05, dispersion: 0.02 },
-  ruby: { color: "#c8102f", depth: 0.27, ior: 2.1, dispersion: 0.02 },
-  sapphire: { color: "#1d48c8", depth: 0.27, ior: 2.1, dispersion: 0.02 },
-  diamond: { color: "#fbfaf7", depth: 0.25, ior: 2.42, dispersion: 0.035 },
+  emerald: { color: "#0b9a5c", depth: 0.27, ior: 2.05, dispersion: 0.03 },
+  ruby: { color: "#c8102f", depth: 0.27, ior: 2.1, dispersion: 0.03 },
+  sapphire: { color: "#1d48c8", depth: 0.27, ior: 2.1, dispersion: 0.03 },
+  diamond: { color: "#fbfaf7", depth: 0.25, ior: 2.42, dispersion: 0.05 },
 };

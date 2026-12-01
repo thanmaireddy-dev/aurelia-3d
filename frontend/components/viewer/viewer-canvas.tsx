@@ -3,13 +3,15 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from "react";
 import { Environment, OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { NeutralToneMapping, Vector3 } from "three";
+import { NeutralToneMapping, Vector3, type WebGLRenderer } from "three";
 import type { Gemstone, Metal, ModelConfig } from "@/types/product";
 import { JewelleryModel } from "./jewellery-model";
 import { createStudioLight } from "./studio-light";
 
-const DISTANCE = 35;
-const ZOOM = { min: 9, max: 52 };
+/** Matches the photo studio, so the poster and the live model line up exactly. */
+const DISTANCE = 38;
+const POSTER_ASPECT = 0.8;
+const ZOOM = { min: 9, max: 64 };
 
 type Controls = ComponentRef<typeof OrbitControls>;
 
@@ -24,6 +26,8 @@ interface ViewerCanvasProps {
   metal: Metal;
   gemstone?: Gemstone;
   autoRotate: boolean;
+  /** False where scrolling over the piece should scroll the page. */
+  zoomable: boolean;
   /** Fewer ray bounces and pixels, for phones and tablets. */
   lite: boolean;
   handleRef: RefObject<ViewerHandle | null>;
@@ -52,9 +56,18 @@ function Stage({ model, metal, gemstone, lite, onReady, onFocus }: StageProps) {
 
 /** Moves the orbit centre from the whole piece towards its main stone as the visitor zooms in. */
 function FocusPull({ controlsRef, focus }: { controlsRef: RefObject<Controls | null>; focus: Vector3 | null }) {
-  useFrame(({ camera, invalidate }) => {
+  const fitted = useRef(false);
+
+  useFrame(({ camera, size, invalidate }) => {
     const orbit = controlsRef.current;
     if (!orbit || !focus) return;
+    if (!fitted.current) {
+      // Step back on narrow screens so the whole piece fits, and make that the view to reset to.
+      camera.position.setLength(DISTANCE * Math.max(1, POSTER_ASPECT / (size.width / size.height)));
+      orbit.update();
+      orbit.saveState();
+      fitted.current = true;
+    }
     const closeness = (DISTANCE * 0.95 - camera.position.distanceTo(orbit.target)) / (DISTANCE * 0.5);
     const wanted = focus.clone().multiplyScalar(Math.min(1, Math.max(0, closeness)));
     const shift = wanted.sub(orbit.target).multiplyScalar(0.16);
@@ -68,7 +81,7 @@ function FocusPull({ controlsRef, focus }: { controlsRef: RefObject<Controls | n
 }
 
 export function ViewerCanvas(props: ViewerCanvasProps) {
-  const { model, autoRotate, lite, handleRef, onInteract, onContextLost } = props;
+  const { model, autoRotate, zoomable, lite, handleRef, onInteract, onContextLost } = props;
   const controls = useRef<Controls>(null);
   const [focus, setFocus] = useState<Vector3 | null>(null);
   const position = useMemo(
@@ -101,7 +114,9 @@ export function ViewerCanvas(props: ViewerCanvasProps) {
   }, [handleRef]);
 
   const onCreated = useCallback(
-    ({ gl }: { gl: { domElement: HTMLCanvasElement } }) => {
+    ({ gl }: { gl: WebGLRenderer }) => {
+      // A shader that fails to compile would otherwise throw on every frame, outside React.
+      gl.debug.onShaderError = onContextLost;
       gl.domElement.addEventListener("webglcontextlost", onContextLost);
     },
     [onContextLost],
@@ -112,7 +127,7 @@ export function ViewerCanvas(props: ViewerCanvasProps) {
       // OrbitControls sets an inline touch-action of none, which would trap page scrolling on phones.
       // Vertical swipes keep scrolling the page; horizontal drags and pinches reach the piece.
       className="touch-pan-y!"
-      dpr={lite ? [1, 1.5] : [1, 2]}
+      dpr={lite ? [1, 1.5] : [1, 1.75]}
       frameloop={autoRotate ? "always" : "demand"}
       camera={{ position, fov: 35, near: 1, far: 200 }}
       gl={{ antialias: true, alpha: true, toneMapping: NeutralToneMapping, powerPreference: "high-performance" }}
@@ -125,6 +140,7 @@ export function ViewerCanvas(props: ViewerCanvasProps) {
       <OrbitControls
         ref={controls}
         enablePan={false}
+        enableZoom={zoomable}
         enableDamping
         dampingFactor={0.07}
         minDistance={ZOOM.min}
