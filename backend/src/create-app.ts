@@ -13,7 +13,8 @@ export const createApp = (
 ) =>
   new Elysia()
     .use(corsPolicy(env.allowedOrigins))
-    .onError(({ code, error, set }) => {
+    // Global, so it also covers the instance index.ts wraps around this one for Vercel.
+    .onError({ as: "global" }, ({ code, error, set }) => {
       if (code === "NOT_FOUND") {
         set.status = 404;
         return { error: "Not found", code: "not_found" };

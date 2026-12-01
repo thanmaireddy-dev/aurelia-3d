@@ -20,7 +20,8 @@ export const viewport: Viewport = { themeColor: "#301329" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${cormorant.variable} ${manrope.variable}`}>
+    // Tells Next.js to pause smooth scrolling between pages, so a new page always opens at its top.
+    <html lang="en" data-scroll-behavior="smooth" className={`${cormorant.variable} ${manrope.variable}`}>
       <body>{children}</body>
     </html>
   );

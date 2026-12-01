@@ -4,13 +4,19 @@
 
 A 3D-first showcase for a fictional contemporary jewellery house, built for the Olentra Software Engineer Intern assessment. The brand, products and story are fictional.
 
-**Status:** complete locally, with real email delivery confirmed. Deployment is in progress.
+**Live site:** https://aurelia-3d-wf94.vercel.app
 
-| Reverie Ring | Nocturne Pendant | Celeste Ring | Seraphine Earrings |
-| --- | --- | --- | --- |
-| ![Reverie Ring](frontend/public/renders/reverie-ring.webp) | ![Nocturne Pendant](frontend/public/renders/nocturne-pendant.webp) | ![Celeste Ring](frontend/public/renders/celeste-ring.webp) | ![Seraphine Earrings](frontend/public/renders/seraphine-earrings.webp) |
+**Email delivery:** confirmed from the deployed contact form on 1 December 2026.
 
-Every image is rendered from the same models and shaders visitors turn in the browser.
+**Live API:** https://aurelia-api-seven.vercel.app/health
+
+![Home page with the live 3D Reverie Ring](docs/screenshots/home.jpg)
+
+| Collection | 3D product page |
+| --- | --- |
+| ![Collection with category filters](docs/screenshots/collection.jpg) | ![Nocturne Pendant in the 3D viewer](docs/screenshots/product.jpg) |
+
+Every jewellery image is rendered from the same models and shaders visitors turn in the browser.
 
 ## Main features
 
@@ -136,6 +142,7 @@ Real `.env` files are git-ignored. Only `.env.example` templates are committed.
 
 | Method | Path | Description |
 | --- | --- | --- |
+| GET | `/` | Service name and endpoints |
 | GET | `/health` | Service status and runtime |
 | POST | `/api/contact` | Validates an enquiry and sends it by email |
 

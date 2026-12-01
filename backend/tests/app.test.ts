@@ -53,6 +53,20 @@ test("the Vercel entrypoint default-exports a working app", async () => {
   expect(res.headers.get("access-control-allow-origin")).toBe(ALLOWED);
 });
 
+test.each(["/nope", "/api/nope"])("the Vercel entrypoint answers %s with our own JSON 404", async (path) => {
+  process.env.FRONTEND_URL = ALLOWED;
+  const { default: entry } = await import("../src/index");
+  const res = await entry.fetch(new Request(`https://api.aurelia.example${path}`));
+  expect(res.status).toBe(404);
+  expect(await res.json()).toEqual({ error: "Not found", code: "not_found" });
+});
+
+test("the root describes the API instead of looking broken", async () => {
+  const res = await get("/");
+  expect(res.status).toBe(200);
+  expect(await res.json()).toMatchObject({ service: "aurelia-api", status: "ok" });
+});
+
 test("unknown routes return a safe 404", async () => {
   const res = await get("/nope");
   expect(res.status).toBe(404);
