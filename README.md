@@ -4,7 +4,9 @@
 
 A 3D-first showcase for a fictional contemporary jewellery house, built for the Olentra Software Engineer Intern assessment. The brand, products and story are fictional.
 
-**Status:** complete locally, with real email delivery confirmed. Deployment is in progress.
+**Live site:** https://aurelia-3d-wf94.vercel.app
+
+**Live API:** https://aurelia-api-seven.vercel.app/health
 
 | Reverie Ring | Nocturne Pendant | Celeste Ring | Seraphine Earrings |
 | --- | --- | --- | --- |
@@ -136,6 +138,7 @@ Real `.env` files are git-ignored. Only `.env.example` templates are committed.
 
 | Method | Path | Description |
 | --- | --- | --- |
+| GET | `/` | Service name and endpoints |
 | GET | `/health` | Service status and runtime |
 | POST | `/api/contact` | Validates an enquiry and sends it by email |
 
