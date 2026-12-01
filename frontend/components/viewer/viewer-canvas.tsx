@@ -11,7 +11,7 @@ import { createStudioLight } from "./studio-light";
 /** Matches the photo studio, so the poster and the live model line up exactly. */
 const DISTANCE = 38;
 const POSTER_ASPECT = 0.8;
-const ZOOM = { min: 9, max: 64 };
+const ZOOM = { min: 9, max: 84 };
 
 type Controls = ComponentRef<typeof OrbitControls>;
 
@@ -28,6 +28,8 @@ interface ViewerCanvasProps {
   autoRotate: boolean;
   /** False where scrolling over the piece should scroll the page. */
   zoomable: boolean;
+  /** In full screen there is no page to scroll, so every drag turns the piece. */
+  immersive?: boolean;
   /** Fewer ray bounces and pixels, for phones and tablets. */
   lite: boolean;
   handleRef: RefObject<ViewerHandle | null>;
@@ -56,17 +58,21 @@ function Stage({ model, metal, gemstone, lite, onReady, onFocus }: StageProps) {
 
 /** Moves the orbit centre from the whole piece towards its main stone as the visitor zooms in. */
 function FocusPull({ controlsRef, focus }: { controlsRef: RefObject<Controls | null>; focus: Vector3 | null }) {
-  const fitted = useRef(false);
+  const fitted = useRef(0);
 
   useFrame(({ camera, size, invalidate }) => {
     const orbit = controlsRef.current;
     if (!orbit || !focus) return;
-    if (!fitted.current) {
-      // Step back on narrow screens so the whole piece fits, and make that the view to reset to.
-      camera.position.setLength(DISTANCE * Math.max(1, POSTER_ASPECT / (size.width / size.height)));
+    // Step back on narrow screens so the whole piece fits, and make that the view to reset to.
+    // Entering full screen or turning the phone changes the shape, so refit and keep the visitor's angle.
+    const fit = Math.max(1, POSTER_ASPECT / (size.width / size.height));
+    if (fit !== fitted.current) {
+      const scale = fit / (fitted.current || 1);
+      camera.position.sub(orbit.target).multiplyScalar(scale).add(orbit.target);
       orbit.update();
-      orbit.saveState();
-      fitted.current = true;
+      if (fitted.current) orbit.position0.setLength(DISTANCE * fit);
+      else orbit.saveState();
+      fitted.current = fit;
     }
     const closeness = (DISTANCE * 0.95 - camera.position.distanceTo(orbit.target)) / (DISTANCE * 0.5);
     const wanted = focus.clone().multiplyScalar(Math.min(1, Math.max(0, closeness)));
@@ -81,7 +87,7 @@ function FocusPull({ controlsRef, focus }: { controlsRef: RefObject<Controls | n
 }
 
 export function ViewerCanvas(props: ViewerCanvasProps) {
-  const { model, autoRotate, zoomable, lite, handleRef, onInteract, onContextLost } = props;
+  const { model, autoRotate, zoomable, immersive, lite, handleRef, onInteract, onContextLost } = props;
   const controls = useRef<Controls>(null);
   const [focus, setFocus] = useState<Vector3 | null>(null);
   const position = useMemo(
@@ -91,7 +97,15 @@ export function ViewerCanvas(props: ViewerCanvasProps) {
 
   useEffect(() => {
     handleRef.current = {
-      reset: () => controls.current?.reset(),
+      reset: () => {
+        const orbit = controls.current;
+        if (!orbit) return;
+        // An update without damping uses up leftover drag momentum, which would otherwise nudge the reset view.
+        orbit.enableDamping = false;
+        orbit.update();
+        orbit.enableDamping = true;
+        orbit.reset();
+      },
       zoom: (factor) => {
         const orbit = controls.current;
         if (!orbit) return;
@@ -126,7 +140,7 @@ export function ViewerCanvas(props: ViewerCanvasProps) {
     <Canvas
       // OrbitControls sets an inline touch-action of none, which would trap page scrolling on phones.
       // Vertical swipes keep scrolling the page; horizontal drags and pinches reach the piece.
-      className="touch-pan-y!"
+      className={immersive ? "touch-none!" : "touch-pan-y!"}
       dpr={lite ? [1, 1.5] : [1, 1.75]}
       frameloop={autoRotate ? "always" : "demand"}
       camera={{ position, fov: 35, near: 1, far: 200 }}

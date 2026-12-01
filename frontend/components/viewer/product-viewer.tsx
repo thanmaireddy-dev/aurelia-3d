@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useRef, useState, type KeyboardEvent } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useLite, useOnScreen, useReducedMotion, useWebGL } from "@/hooks/use-device";
+import { useFullscreen } from "@/hooks/use-fullscreen";
 import type { Gemstone, Metal, ModelConfig } from "@/types/product";
 import { ModelErrorBoundary } from "./model-error-boundary";
 import type { ViewerHandle } from "./viewer-canvas";
@@ -33,23 +34,13 @@ export function ProductViewer({ name, poster, model, metal, gemstone }: ProductV
   const onScreen = useOnScreen(frame);
   const [wantsRotation, setWantsRotation] = useState<boolean | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
-  const [fullscreen, setFullscreen] = useState(false);
-  const [canFullscreen, setCanFullscreen] = useState(false);
+  const { mode, toggle: toggleFullscreen } = useFullscreen(frame);
+  const immersive = mode !== "off";
 
   const autoRotate = wantsRotation ?? !reducedMotion;
   const onReady = useCallback(() => setStatus("ready"), []);
   const onFail = useCallback(() => setStatus("failed"), []);
   const stopRotation = useCallback(() => setWantsRotation(false), []);
-
-  useEffect(() => {
-    const onChange = () => {
-      setCanFullscreen(document.fullscreenEnabled);
-      setFullscreen(document.fullscreenElement === frame.current);
-    };
-    onChange();
-    document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
-  }, []);
 
   const onKeyDown = (event: KeyboardEvent) => {
     const actions: Record<string, () => void> = {
@@ -74,8 +65,24 @@ export function ProductViewer({ name, poster, model, metal, gemstone }: ProductV
   return (
     <div
       ref={frame}
-      className="relative flex h-full min-h-104 flex-col bg-[radial-gradient(circle_at_50%_42%,#7d3a54,var(--color-burgundy)_45%,var(--color-plum)_100%)] text-ivory"
+      role={mode === "cover" ? "dialog" : undefined}
+      aria-modal={mode === "cover" ? true : undefined}
+      aria-label={mode === "cover" ? `${name}, full screen` : undefined}
+      data-cover={mode === "cover" || undefined}
+      className={`${
+        mode === "cover" ? "fixed inset-x-0 top-0 z-50 h-dvh touch-none" : `relative h-full ${immersive ? "" : "min-h-104"}`
+      } flex flex-col bg-[radial-gradient(circle_at_50%_42%,#7d3a54,var(--color-burgundy)_45%,var(--color-plum)_100%)] text-ivory`}
     >
+      {/* At the top, where no browser toolbar can sit over it. */}
+      {mode === "cover" && (
+        <button
+          type="button"
+          className="absolute right-2 top-2 z-10 min-h-11 bg-plum/70 px-4 font-medium"
+          onClick={toggleFullscreen}
+        >
+          Close
+        </button>
+      )}
       <div
         tabIndex={unavailable ? -1 : 0}
         role="group"
@@ -100,6 +107,7 @@ export function ProductViewer({ name, poster, model, metal, gemstone }: ProductV
                 gemstone={gemstone}
                 autoRotate={autoRotate && onScreen}
                 zoomable
+                immersive={immersive}
                 lite={lite}
                 handleRef={handle}
                 onReady={onReady}
@@ -122,7 +130,7 @@ export function ProductViewer({ name, poster, model, metal, gemstone }: ProductV
       </div>
 
       {!unavailable && (
-        <div className="flex flex-wrap items-center justify-center gap-x-1 border-t border-ivory/15 px-2 py-1">
+        <div className="flex flex-wrap items-center justify-center gap-x-1 border-t border-ivory/15 px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
           <button type="button" className={buttonStyle} aria-pressed={autoRotate} onClick={() => setWantsRotation(!autoRotate)}>
             Auto-rotate
           </button>
@@ -142,17 +150,9 @@ export function ProductViewer({ name, poster, model, metal, gemstone }: ProductV
           >
             Reset view
           </button>
-          {canFullscreen && (
-            <button
-              type="button"
-              className={buttonStyle}
-              onClick={() =>
-                void (fullscreen ? document.exitFullscreen() : frame.current?.requestFullscreen())?.catch(() => undefined)
-              }
-            >
-              {fullscreen ? "Exit fullscreen" : "Fullscreen"}
-            </button>
-          )}
+          <button type="button" className={buttonStyle} onClick={toggleFullscreen}>
+            {immersive ? "Exit fullscreen" : "Fullscreen"}
+          </button>
         </div>
       )}
     </div>

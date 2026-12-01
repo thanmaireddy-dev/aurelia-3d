@@ -49,7 +49,7 @@ export function ProductConfigurator({ product }: { product: Product }) {
 
   return (
     <div className="grid lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-[1.65fr_1fr]">
-      <div className="h-[70svh] min-h-104 lg:sticky lg:top-18 lg:h-[calc(100svh-4.5rem)] lg:self-start">
+      <div className="h-[70svh] min-h-104 lg:sticky lg:top-18 lg:h-[calc(100svh-4.5rem)] lg:self-start lg:has-data-cover:z-50">
         <ProductViewer name={product.name} poster={renderOf(product)} model={product.model} metal={metal} gemstone={gemstone} />
       </div>
       <div className="flex flex-col justify-center gap-8 px-6 py-12 lg:px-14">
